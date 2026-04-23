@@ -1,0 +1,5 @@
+node_modules/
+*.csv
+*.log
+.env
+.env.*

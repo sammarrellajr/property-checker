@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Property Tax Checker</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f0f0f;
+      --surface: #1a1a1a;
+      --border: #2a2a2a;
+      --accent: #c8f566;
+      --accent-dim: rgba(200, 245, 102, 0.12);
+      --red: #ff5f5f;
+      --red-dim: rgba(255, 95, 95, 0.12);
+      --text: #e8e8e8;
+      --muted: #666;
+      --mono: 'DM Mono', monospace;
+      --serif: 'Libre Baskerville', serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--mono);
+      min-height: 100vh;
+      padding: 48px 24px;
+    }
+
+    .container {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    header {
+      margin-bottom: 48px;
+    }
+
+    .eyebrow {
+      font-size: 10px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      font-family: var(--serif);
+      font-size: 32px;
+      font-weight: 700;
+      line-height: 1.2;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .form-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 32px;
+      margin-bottom: 32px;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .form-row.single {
+      grid-template-columns: 1fr;
+    }
+
+    .form-row.three {
+      grid-template-columns: 2fr 1fr 1fr;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    label {
+      font-size: 10px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    input {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 10px 14px;
+      font-family: var(--mono);
+      font-size: 13px;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.2s;
+      width: 100%;
+    }
+
+    input:focus {
+      border-color: var(--accent);
+    }
+
+    input::placeholder {
+      color: var(--muted);
+    }
+
+    button {
+      width: 100%;
+      padding: 14px;
+      background: var(--accent);
+      color: #0f0f0f;
+      border: none;
+      border-radius: 3px;
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      cursor: pointer;
+      margin-top: 8px;
+      transition: opacity 0.2s;
+    }
+
+    button:hover { opacity: 0.88; }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* Status */
+    .status {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 24px;
+    }
+
+    .status.visible { display: flex; }
+
+    .spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Results */
+    #results { display: none; }
+    #results.visible { display: block; }
+
+    .result-address {
+      font-family: var(--serif);
+      font-size: 18px;
+      font-style: italic;
+      color: var(--text);
+      margin-bottom: 24px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .verdict {
+      padding: 20px 24px;
+      border-radius: 4px;
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .verdict.overtaxed {
+      background: var(--red-dim);
+      border: 1px solid var(--red);
+    }
+
+    .verdict.fair {
+      background: var(--accent-dim);
+      border: 1px solid var(--accent);
+    }
+
+    .verdict-label {
+      font-size: 10px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .verdict.overtaxed .verdict-label { color: var(--red); }
+    .verdict.fair .verdict-label { color: var(--accent); }
+
+    .verdict-text {
+      font-family: var(--serif);
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .verdict.overtaxed .verdict-text { color: var(--red); }
+    .verdict.fair .verdict-text { color: var(--accent); }
+
+    .verdict-diff {
+      font-size: 13px;
+      text-align: right;
+    }
+
+    .verdict-diff .diff-label {
+      font-size: 10px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 2px;
+    }
+
+    .numbers-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 1px;
+      background: var(--border);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+      margin-bottom: 24px;
+    }
+
+    .number-cell {
+      background: var(--surface);
+      padding: 20px;
+    }
+
+    .number-label {
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .number-value {
+      font-family: var(--serif);
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .number-sub {
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .details-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+
+    .details-header {
+      padding: 12px 20px;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      font-size: 10px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .details-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 20px;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+    }
+
+    .details-row:last-child { border-bottom: none; }
+
+    .details-key { color: var(--muted); }
+    .details-val { color: var(--text); text-align: right; }
+
+    .redfin-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--accent);
+      text-decoration: none;
+      margin-top: 4px;
+      opacity: 0.8;
+    }
+
+    .redfin-link:hover { opacity: 1; }
+
+    .error-card {
+      background: var(--red-dim);
+      border: 1px solid var(--red);
+      border-radius: 4px;
+      padding: 16px 20px;
+      font-size: 12px;
+      color: var(--red);
+      margin-bottom: 16px;
+    }
+
+    .na { color: var(--muted); font-style: italic; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="eyebrow">Berks County</div>
+      <h1>Property Tax Checker</h1>
+      <p class="subtitle">Compares assessed value × 3.0 against Redfin estimate to flag overtaxed properties.</p>
+    </header>
+
+    <div class="form-card">
+      <div class="form-row single">
+        <div class="field">
+          <label>Street Address</label>
+          <input id="street" type="text" placeholder="123 Main St" />
+        </div>
+      </div>
+      <div class="form-row three">
+        <div class="field">
+          <label>City</label>
+          <input id="city" type="text" placeholder="Reading" />
+        </div>
+        <div class="field">
+          <label>State</label>
+          <input id="state" type="text" placeholder="PA" value="PA" />
+        </div>
+        <div class="field">
+          <label>Zip</label>
+          <input id="zip" type="text" placeholder="19601" />
+        </div>
+      </div>
+      <button id="btn" onclick="lookup()">Check Property</button>
+    </div>
+
+    <div class="status" id="status">
+      <div class="spinner"></div>
+      <span id="status-text">Looking up county assessment and Redfin estimate...</span>
+    </div>
+
+    <div id="results">
+      <div class="result-address" id="result-address"></div>
+      <div class="verdict" id="verdict">
+        <div>
+          <div class="verdict-label" id="verdict-label"></div>
+          <div class="verdict-text" id="verdict-text"></div>
+        </div>
+        <div class="verdict-diff">
+          <div class="diff-label">Difference</div>
+          <div id="verdict-diff"></div>
+        </div>
+      </div>
+
+      <div class="numbers-grid">
+        <div class="number-cell">
+          <div class="number-label">Assessed Value</div>
+          <div class="number-value" id="num-assessed"></div>
+          <div class="number-sub">From county records</div>
+        </div>
+        <div class="number-cell">
+          <div class="number-label">Assessed × 3.0</div>
+          <div class="number-value" id="num-assessed-x3"></div>
+          <div class="number-sub">Taxable basis</div>
+        </div>
+        <div class="number-cell">
+          <div class="number-label">Redfin Estimate</div>
+          <div class="number-value" id="num-market"></div>
+          <div class="number-sub" id="redfin-link-cell"></div>
+        </div>
+      </div>
+
+      <div class="details-card" id="property-details">
+        <div class="details-header">Property Details (Berks County Records)</div>
+        <div class="details-row"><span class="details-key">Owner</span><span class="details-val" id="d-owner"></span></div>
+        <div class="details-row"><span class="details-key">Land Value</span><span class="details-val" id="d-land"></span></div>
+        <div class="details-row"><span class="details-key">Building Value</span><span class="details-val" id="d-bldg"></span></div>
+        <div class="details-row"><span class="details-key">Year Built</span><span class="details-val" id="d-yr"></span></div>
+        <div class="details-row"><span class="details-key">Sq Footage</span><span class="details-val" id="d-sqft"></span></div>
+        <div class="details-row"><span class="details-key">Last Sale Price</span><span class="details-val" id="d-sale"></span></div>
+        <div class="details-row"><span class="details-key">Last Sale Date</span><span class="details-val" id="d-saledt"></span></div>
+      </div>
+
+      <div class="error-card" id="redfin-error" style="display:none"></div>
+      <div class="error-card" id="cama-error" style="display:none"></div>
+    </div>
+  </div>
+
+  <script>
+    const fmt = n => n != null ? '$' + Number(n).toLocaleString() : '<span class="na">N/A</span>';
+    const val = (v, fallback='<span class="na">N/A</span>') => v || fallback;
+
+    async function lookup() {
+      const street = document.getElementById('street').value.trim();
+      const city   = document.getElementById('city').value.trim();
+      const state  = document.getElementById('state').value.trim();
+      const zip    = document.getElementById('zip').value.trim();
+
+      if (!street || !city) { alert('Enter at least street and city.'); return; }
+
+      document.getElementById('btn').disabled = true;
+      document.getElementById('status').classList.add('visible');
+      document.getElementById('results').classList.remove('visible');
+      document.getElementById('redfin-error').style.display = 'none';
+      document.getElementById('cama-error').style.display = 'none';
+
+      try {
+        const res = await fetch('http://localhost:3000/lookup', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ street, city, state, zip })
+        });
+
+        const data = await res.json();
+        renderResults(data);
+      } catch (e) {
+        alert('Could not reach the local server. Make sure server.js is running on your Mac Mini.');
+      } finally {
+        document.getElementById('btn').disabled = false;
+        document.getElementById('status').classList.remove('visible');
+      }
+    }
+
+    function renderResults(data) {
+      const { address, cama, redfin, analysis } = data;
+      const { assessedValue, assessedX3, marketValue, difference, overtaxed } = analysis;
+
+      document.getElementById('result-address').textContent = address;
+
+      // Verdict
+      const verdictEl = document.getElementById('verdict');
+      const hasEnough = assessedX3 != null && marketValue != null;
+
+      if (hasEnough) {
+        if (overtaxed) {
+          verdictEl.className = 'verdict overtaxed';
+          document.getElementById('verdict-label').textContent = 'Status';
+          document.getElementById('verdict-text').textContent = 'Likely Overtaxed';
+          document.getElementById('verdict-diff').innerHTML = fmt(Math.abs(difference)) + ' over';
+        } else {
+          verdictEl.className = 'verdict fair';
+          document.getElementById('verdict-label').textContent = 'Status';
+          document.getElementById('verdict-text').textContent = 'Fairly Assessed';
+          document.getElementById('verdict-diff').innerHTML = fmt(difference) + ' under';
+        }
+      } else {
+        verdictEl.className = 'verdict';
+        verdictEl.style.background = '#1a1a1a';
+        verdictEl.style.border = '1px solid #2a2a2a';
+        document.getElementById('verdict-label').textContent = 'Status';
+        document.getElementById('verdict-text').textContent = 'Incomplete Data';
+        document.getElementById('verdict-diff').textContent = '—';
+      }
+
+      // Numbers
+      document.getElementById('num-assessed').innerHTML    = fmt(assessedValue);
+      document.getElementById('num-assessed-x3').innerHTML = fmt(assessedX3);
+      document.getElementById('num-market').innerHTML      = fmt(marketValue);
+
+      // Redfin link
+      const linkCell = document.getElementById('redfin-link-cell');
+      if (redfin?.url) {
+        linkCell.innerHTML = `<a class="redfin-link" href="${redfin.url}" target="_blank">View on Redfin ↗</a>`;
+      } else {
+        linkCell.textContent = '';
+      }
+
+      // CAMA details
+      if (cama) {
+        document.getElementById('d-owner').textContent = cama.owner || 'N/A';
+        document.getElementById('d-land').innerHTML    = fmt(cama.landValue);
+        document.getElementById('d-bldg').innerHTML    = fmt(cama.buildingValue);
+        document.getElementById('d-yr').textContent    = cama.yearBuilt || 'N/A';
+        document.getElementById('d-sqft').textContent  = cama.sqft ? Number(cama.sqft).toLocaleString() + ' sq ft' : 'N/A';
+        document.getElementById('d-sale').innerHTML    = fmt(cama.lastSalePrice);
+        document.getElementById('d-saledt').textContent = cama.lastSaleDate || 'N/A';
+        document.getElementById('property-details').style.display = 'block';
+      } else {
+        document.getElementById('property-details').style.display = 'none';
+        document.getElementById('cama-error').style.display = 'block';
+        document.getElementById('cama-error').textContent = 'Address not found in Berks County CAMA records. Check spelling or try a nearby address format.';
+      }
+
+      // Redfin error
+      if (redfin?.error) {
+        document.getElementById('redfin-error').style.display = 'block';
+        document.getElementById('redfin-error').textContent = 'Redfin: ' + redfin.error;
+      }
+
+      document.getElementById('results').classList.add('visible');
+    }
+
+    // Allow Enter key to submit
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Enter') lookup();
+    });
+  </script>
+</body>
+</html>
